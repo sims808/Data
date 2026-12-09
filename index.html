@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Velo Safe</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px system-ui,sans-serif;color:#12305c;height:100vh;display:flex;flex-direction:column;background:#eaf2ff}
+header{background:#fff;border-bottom:3px solid #1f6fe0;display:flex;align-items:center;gap:14px;padding:6px 14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:22px;color:#1f6fe0}
+.logo svg{width:46px;height:30px}
+.sb{display:flex;gap:8px;flex:1;min-width:300px}
+.f{position:relative;flex:1}
+.f input{width:100%;padding:8px 10px;border:2px solid #9cc0f5;border-radius:8px;font-size:14px}
+.f ul{position:absolute;z-index:3000;left:0;right:0;top:100%;background:#fff;border:1px solid #9cc0f5;margin:2px 0;padding:0;list-style:none;border-radius:8px;max-height:220px;overflow:auto}
+.f li{padding:7px 10px;cursor:pointer}.f li:hover{background:#dbe9ff}
+.tabs button{border:0;background:#dbe9ff;color:#1f6fe0;font-weight:700;padding:9px 16px;border-radius:8px 8px 0 0;cursor:pointer}
+.tabs button.on{background:#1f6fe0;color:#fff}
+#carte{flex:1;display:grid;grid-template-columns:270px 1fr 290px;min-height:0}
+aside{padding:10px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.box{background:#fff;border-radius:12px;padding:10px;border:1px solid #bcd5fa}
+.box h3{margin:0 0 8px;display:flex;align-items:center;gap:6px;font-size:15px}
+.box h3 svg{width:26px;height:26px}
+.pc{font-weight:700;font-size:15px;margin:3px 0}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.btns button{border:2px solid #1f6fe0;background:#fff;color:#1f6fe0;border-radius:8px;padding:5px 8px;cursor:pointer;font-size:12px}
+.btns button.on{background:#1f6fe0;color:#fff}
+.mp{position:relative}#map{height:100%;width:100%}
+.lay{position:absolute;top:10px;right:10px;z-index:1000;display:flex;flex-direction:column;gap:6px}
+.lay button{border:0;border-radius:999px;padding:7px 18px;color:#fff;font-weight:700;cursor:pointer;opacity:.35}
+.lay button.on{opacity:1}
+#rst{position:absolute;right:10px;bottom:24px;z-index:1000;border:0;background:#1f6fe0;color:#fff;border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer}
+#aide{display:none;max-width:760px;margin:20px auto;background:#fff;padding:20px 28px;border-radius:12px;line-height:1.55}
+#aide h2{color:#1f6fe0}
+#loader{position:fixed;inset:0;background:#fff;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#1f6fe0;font-weight:800;font-size:20px;transition:opacity .5s}
+#loader svg{width:260px;overflow:visible}
+.rd{stroke:#9cc0f5;stroke-width:3;stroke-dasharray:14 12;animation:rd .6s linear infinite}
+@keyframes rd{to{stroke-dashoffset:-26}}
+.bk{animation:mv 2.4s ease-in-out infinite alternate}
+@keyframes mv{from{transform:translateX(-50px)}to{transform:translateX(50px)}}
+.sp{transform-box:fill-box;transform-origin:center;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:900px){#carte{grid-template-columns:1fr;grid-template-rows:auto 420px auto}.mp{order:-1}}
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute"><symbol id="bike" viewBox="0 0 64 40"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="28" r="9"/><circle cx="52" cy="28" r="9"/><path d="M12 28 24 12h20L52 28M24 12l8 16H12M32 28 44 12M20 8h8M44 12l-2-6h6"/></g></symbol></svg>
+
+<div id="loader">
+<svg viewBox="0 0 160 70"><line class="rd" x1="-60" y1="58" x2="220" y2="58"/>
+<g class="bk"><g transform="translate(40 8) scale(1.3)" fill="none" stroke="#1f6fe0" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="28" r="9"/><circle cx="52" cy="28" r="9"/><path d="M12 28 24 12h20L52 28M24 12l8 16H12M32 28 44 12M20 8h8M44 12l-2-6h6"/>
+<path class="sp" d="M3 28h18M12 19v18" stroke-width="1.5"/><path class="sp" d="M43 28h18M52 19v18" stroke-width="1.5"/></g></g></svg>
+Chargement…</div>
+
+<header>
+<div class="logo"><svg><use href="#bike"/></svg>Velo Safe</div>
+<div class="sb">
+<div class="f"><input id="i1" placeholder="Départ : adresse ou clic sur la carte" autocomplete="off"><ul id="l1"></ul></div>
+<div class="f"><input id="i2" placeholder="Arrivée : adresse ou clic sur la carte" autocomplete="off"><ul id="l2"></ul></div>
+</div>
+<div class="tabs"><button id="t1" class="on">Carte</button><button id="t2">Mode d'emploi</button></div>
+</header>
+
+<main id="carte">
+<aside>
+<div class="box"><h3 style="color:#1f6fe0"><svg style="color:#1f6fe0"><use href="#bike"/></svg>Aménagements</h3>
+<div class="pc" style="color:#1e9e45">Piste cyclable <span id="p1">–</span></div>
+<div class="pc" style="color:#e02424">Sur la route <span id="p2">–</span></div>
+<div class="pc" style="color:#d4a400">Voie vélo <span id="p3">–</span></div></div>
+<div class="box"><h3 style="color:#e02424"><svg viewBox="0 0 24 24" fill="#e02424"><path d="M12 2 1 21h22zM11 9h2v6h-2zm0 8h2v2h-2z"/></svg>Accidents</h3>
+<div id="acc">Choisissez un départ et une arrivée.</div></div>
+</aside>
+
+<div class="mp"><div id="map"></div>
+<div class="lay"><button id="b1" class="on" style="background:#e00000">Accidents</button><button id="b2" class="on" style="background:#6b6b6b">Stationnement</button><button id="b3" class="on" style="background:#27a9e1">Gonflage</button></div>
+<button id="rst">Réinitialiser</button></div>
+
+<aside>
+<div class="box"><h3 style="color:#6b6b6b"><svg viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="2.5"><path d="M5 20V9a7 7 0 0 1 14 0v11M9 20V9a3 3 0 0 1 6 0v11"/></svg>Stationnement vélo</h3>
+<div class="btns" id="pb"><button data-m="30">&lt; 30 m</button><button data-m="50">&lt; 50 m</button><button data-m="n1">Le plus proche</button><button data-m="n5" class="on">5 plus proches</button></div>
+<div id="pk">–</div></div>
+<div class="box"><h3 style="color:#27a9e1"><svg viewBox="0 0 24 24" fill="none" stroke="#27a9e1" stroke-width="2.5"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Station de gonflage</h3>
+<div style="font-size:30px;line-height:1">😱</div><b>Mon pneu est à plat !</b>
+<div class="btns" id="gb"><button data-m="1" class="on">La plus proche</button><button data-m="3">3 plus proches</button></div>
+<div id="gf">–</div></div>
+</aside>
+</main>
+
+<section id="aide">
+<h2>Première fois à vélo dans l'EMS ? Ou le vélo vous fait peur ?</h2>
+<p>Velo Safe vous aide à choisir un trajet sûr dans l'Eurométropole de Strasbourg. Voici comment l'utiliser :</p>
+<p><b>1. Choisir votre trajet.</b> Tapez une adresse de départ et d'arrivée en haut de la page (quelques lettres suffisent, majuscules ou non) ou cliquez directement sur la carte : un premier clic pour le départ, un second pour l'arrivée.</p>
+<p><b>2. Lire l'itinéraire.</b> Vert : piste cyclable. Bleu : voie vélo. Rouge : vous partagez la chaussée avec les voitures. Plus il y a de vert et de bleu, plus le trajet est rassurant. Les pourcentages sont à gauche.</p>
+<p><b>3. Connaître les risques.</b> Les étoiles sont les accidents de vélo enregistrés (2005-2025) à moins de 20 m du trajet. Passez la souris dessus pour voir les détails.</p>
+<p><b>4. Se garer.</b> À droite, choisissez de voir les arceaux autour de votre arrivée (moins de 30 m, moins de 50 m) ou les plus proches par la route.</p>
+<p><b>5. Pneu à plat ?</b> La section « Station de gonflage » indique les stations les plus proches, la distance et le temps à pied.</p>
+<p><b>6. Afficher ou masquer.</b> Les boutons en haut à droite de la carte activent ou cachent chaque couche. « Réinitialiser » (en bas à droite) efface tout.</p>
+<p>Bonne route, et n'oubliez pas : prudence, casque et lumières !</p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+/* ===== RÉGLAGES (modifiables) ===== */
+const C={
+ files:{acc:'data/01_accident_2025.geojson',rues:'data/02_filaire-de-circulation.geojson',pistes:'data/04_amg_cycl_bnac.geojson',gonf:'data/05_stations_gonflage.geojson',park:'data/06_stationnement-velo.geojson'},
+ grav:{1:['Blessé léger','#f2c500'],2:['Blessé hospitalisé','#f28c00'],3:['Indemne','#8e44ad'],4:['Tué','#e00000']}, // ⚠ à vérifier
+ gravField:'grav',   // nom du champ gravité dans le fichier 01
+ col:{piste:'#1e9e45',route:'#e02424',voie:'#1f6fe0'},
+ walkKmh:4.8, accBuf:20, tol:4,
+ cost:{piste:.8,voie:.9,route:1.3},          // préférence de l'itinéraire (plus bas = préféré)
+ natures:['route','voie cyclable','chemin']  // types de tronçons utilisés pour l'itinéraire
+};
+const LUM={1:'Plein jour',2:'Crépuscule ou aube',3:'Nuit sans éclairage public',4:'Nuit, éclairage public éteint',5:'Nuit, éclairage public allumé'};
+const ATM={1:'Normale',2:'Pluie légère',3:'Pluie forte',4:'Neige - grêle',5:'Brouillard - fumée',6:'Vent fort - tempête',7:'Temps éblouissant',8:'Temps couvert',9:'Autre'};
+const COL={1:'Deux véhicules - frontale',2:'Deux véhicules - par l\'arrière',3:'Deux véhicules - par le côté',4:'Trois véhicules et + - en chaîne',5:'Trois véhicules et + - multiples',6:'Autre collision',7:'Sans collision'};
+const TRJ={0:'Non renseigné',1:'Domicile - travail',2:'Domicile - école',3:'Courses - achats',4:'Utilisation professionnelle',5:'Promenade - loisirs',9:'Autre'};
+/* ================================== */
+
+const $=id=>document.getElementById(id);
+const kx=111320*Math.cos(48.58*Math.PI/180),ky=111320,P=c=>[c[0]*kx,c[1]*ky];
+function ds(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+const lines=g=>!g?[]:g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+const plen=cs=>{let s=0;for(let i=1;i<cs.length;i++)s+=Math.hypot((cs[i][0]-cs[i-1][0])*kx,(cs[i][1]-cs[i-1][1])*ky);return s};
+function push(h,x){h.push(x);let i=h.length-1;while(i>0){const p=(i-1)>>1;if(h[p][0]<=x[0])break;h[i]=h[p];i=p}h[i]=x}
+function pop(h){const r=h[0],x=h.pop();if(h.length){let i=0;for(;;){let c=2*i+1;if(c>=h.length)break;if(c+1<h.length&&h[c+1][0]<h[c][0])c++;if(h[c][0]>=x[0])break;h[i]=h[c];i=c}h[i]=x}return r}
+
+let ACC=[],PK=[],GF=[],NX=[],ADJ=[],NG=new Map();
+const map=L.map('map').setView([48.5734,7.7521],12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const G={route:L.layerGroup().addTo(map),acc:L.layerGroup().addTo(map),pk:L.layerGroup().addTo(map),gf:L.layerGroup().addTo(map),pt:L.layerGroup().addTo(map)};
+const S={o:null,d:null,pm:'n5',gm:1};
+
+/* ---- chargement ---- */
+const sleep=new Promise(r=>setTimeout(r,2400));
+Promise.all(Object.values(C.files).map(u=>fetch(u).then(r=>r.json()))).then(([acc,rues,pis,gon,par])=>{
+ // pistes (index par cases de 40 m)
+ const PG=new Map();
+ lines(0);pis.features.forEach(f=>lines(f.geometry).forEach(l=>{for(let i=1;i<l.length;i++){const a=P(l[i-1]),b=P(l[i]);for(let x=Math.floor(Math.min(a[0],b[0])/40);x<=Math.floor(Math.max(a[0],b[0])/40);x++)for(let y=Math.floor(Math.min(a[1],b[1])/40);y<=Math.floor(Math.max(a[1],b[1])/40);y++){const k=x+','+y;(PG.get(k)||PG.set(k,[]).get(k)).push([a,b])}}}));
+ const nearP=c=>{const p=P(c),cx=Math.floor(p[0]/40),cy=Math.floor(p[1]/40);for(let x=cx-1;x<=cx+1;x++)for(let y=cy-1;y<=cy+1;y++)for(const s of PG.get(x+','+y)||[])if(ds(p,s[0],s[1])<=C.tol)return true;return false};
+ // graphe routier
+ const ids=new Map(),nid=c=>{const k=c[0].toFixed(6)+','+c[1].toFixed(6);if(!ids.has(k)){ids.set(k,NX.length);NX.push(c);ADJ.push([])}return ids.get(k)};
+ rues.features.forEach(f=>{const n=f.properties.nature;if(!C.natures.includes(n))return;lines(f.geometry).forEach(l=>{if(l.length<2)return;let cls='route';
+  if(n==='voie cyclable'){const m=Math.min(5,l.length);let h=0;for(let i=0;i<m;i++)if(nearP(l[Math.round(i*(l.length-1)/Math.max(1,m-1))]))h++;cls=h*2>=m?'piste':'voie'}
+  const a=nid(l[0]),b=nid(l[l.length-1]),e={a,b,len:plen(l),cls,c:l};ADJ[a].push(e);ADJ[b].push(e)})});
+ NX.forEach((c,i)=>{const k=Math.floor(c[0]/.002)+','+Math.floor(c[1]/.002);(NG.get(k)||NG.set(k,[]).get(k)).push(i)});
+ const pt=f=>f.properties.geo_point_2d?[f.properties.geo_point_2d.lon,f.properties.geo_point_2d.lat]:f.geometry.coordinates;
+ PK=par.features.map(f=>{const c=pt(f),s=snap(c);return{c,p:f.properties,n:s[0],sm:s[1]}});
+ GF=gon.features.map(f=>{const c=f.geometry.coordinates,s=snap(c);return{c,p:f.properties,n:s[0],sm:s[1]}});
+ ACC=acc.features.map(f=>{const p=f.properties;const c=f.geometry?f.geometry.coordinates:[p.long,p.lat];return c&&c[0]>7.45&&c[0]<8&&c[1]>48.3&&c[1]<48.8?{c,p}:null}).filter(Boolean);
+ return sleep}).then(()=>{$('loader').style.opacity=0;setTimeout(()=>$('loader').remove(),600)})
+ .catch(e=>{$('loader').innerHTML='Erreur de chargement des données.<br><small>Vérifiez le dossier « data » et ouvrez le site via GitHub Pages.</small>';console.error(e)});
+
+function snap(c){for(const R of [1,3,8]){let best=-1,bd=1e9;const cx=Math.floor(c[0]/.002),cy=Math.floor(c[1]/.002),p=P(c);
+ for(let x=cx-R;x<=cx+R;x++)for(let y=cy-R;y<=cy+R;y++)for(const i of NG.get(x+','+y)||[]){const d=Math.hypot(p[0]-NX[i][0]*kx,p[1]-NX[i][1]*ky);if(d<bd){bd=d;best=i}}
+ if(best>=0)return[best,bd]}return[-1,0]}
+function dij(s,t,w){const d=new Float64Array(NX.length).fill(Infinity),pe=[],h=[[0,s]];d[s]=0;
+ while(h.length){const[dd,u]=pop(h);if(dd>d[u])continue;if(u===t)break;for(const e of ADJ[u]){const v=e.a===u?e.b:e.a,c=dd+e.len*(w?C.cost[e.cls]:1);if(c<d[v]){d[v]=c;pe[v]=[e,u];push(h,[c,v])}}}
+ return{d,pe}}
+
+/* ---- calcul principal ---- */
+function go(){if(!S.o||!S.d)return;G.route.clearLayers();G.acc.clearLayers();
+ const[a]=snap(S.o),[b]=snap(S.d);if(a<0||b<0)return alert('Point hors du réseau routier.');
+ const{pe,d}=dij(a,b,true);if(!isFinite(d[b]))return alert('Aucun itinéraire trouvé.');
+ const segs=[];for(let v=b;v!==a;){const[e,u]=pe[v];segs.unshift({c:e.a===u?e.c:e.c.slice().reverse(),cls:e.cls,len:e.len});v=u}
+ const tot={piste:0,route:0,voie:0};let all=0;segs.forEach(s=>{tot[s.cls]+=s.len;all+=s.len;L.polyline(s.c.map(c=>[c[1],c[0]]),{color:C.col[s.cls],weight:6,opacity:.9}).addTo(G.route)});
+ $('p1').textContent=Math.round(100*tot.piste/all)+' %';$('p2').textContent=Math.round(100*tot.route/all)+' %';$('p3').textContent=Math.round(100*tot.voie/all)+' %';
+ map.fitBounds(L.latLngBounds(segs.flatMap(s=>s.c.map(c=>[c[1],c[0]]))),{padding:[40,40]});
+ // accidents
+ const ln=segs.flatMap(s=>s.c).map(P),xs=ln.map(p=>p[0]),ys=ln.map(p=>p[1]),m=C.accBuf+5,cnt={};
+ ACC.forEach(({c,p})=>{const q=P(c);if(q[0]<Math.min(...xs)-m||q[0]>Math.max(...xs)+m||q[1]<Math.min(...ys)-m||q[1]>Math.max(...ys)+m)return;
+  let ok=false;for(let i=1;i<ln.length&&!ok;i++)if(ds(q,ln[i-1],ln[i])<=C.accBuf)ok=true;if(!ok)return;
+  const g=C.grav[p[C.gravField]]||['Inconnu','#888'];cnt[g[0]]=(cnt[g[0]]||0)+1;
+  L.marker([c[1],c[0]],{icon:L.divIcon({className:'',iconSize:[20,20],html:`<svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 2l3 7 7.5.6-5.7 4.9 1.8 7.3-6.6-4-6.6 4 1.8-7.3L1.5 9.6 9 9z" fill="${g[1]}" stroke="#000" stroke-width="1.5"/></svg>`})})
+  .bindTooltip(`<b>Date :</b> ${p.date}<br><b>Gravité :</b> ${g[0]}<br><b>Collision :</b> ${COL[p.col]||'–'}<br><b>Motif :</b> ${TRJ[p.trajet]||'–'}<br><b>Luminosité :</b> ${LUM[p.lum]||'–'}<br><b>Météo :</b> ${ATM[p.atm]||'–'}`).addTo(G.acc)});
+ const ks=Object.keys(cnt);$('acc').innerHTML=ks.length?ks.map(k=>`Attention ! <b>${cnt[k]}</b> accident${cnt[k]>1?'s':''} « ${k} » sur ce trajet.`).join('<br>'):'Aucun accident recensé (2005-2025). Restez tout de même prudent·e !';
+ near()}
+
+/* ---- stationnement et gonflage autour de l'arrivée ---- */
+function near(){if(!S.d)return;G.pk.clearLayers();G.gf.clearLayers();const[b]=snap(S.d);if(b<0)return;const D=dij(b,-1,false).d,p0=P(S.d);
+ const wm=m=>Math.max(1,Math.round(m/(C.walkKmh*1000/60)));
+ let pk,txt;const mm=S.pm;
+ if(mm==='30'||mm==='50'){const r=+mm;pk=PK.filter(k=>Math.hypot(P(k.c)[0]-p0[0],P(k.c)[1]-p0[1])<r);L.circle([S.d[1],S.d[0]],{radius:r,color:'#6b6b6b',weight:1,fillOpacity:.07}).addTo(G.pk);txt=pk.length?`${pk.length} emplacement(s) à moins de ${r} m.`:`Aucun stationnement à moins de ${r} m.`}
+ else{const k=mm==='n1'?1:5;const r=PK.map(x=>({...x,m:D[x.n]+x.sm})).filter(x=>isFinite(x.m)).sort((x,y)=>x.m-y.m).slice(0,k);pk=r;txt=r.length?r.map(x=>`À ${Math.round(x.m)} m par la route`).join('<br>'):'Aucun stationnement trouvé.'}
+ pk.forEach(k=>L.circleMarker([k.c[1],k.c[0]],{radius:7,color:'#333',weight:2,fillColor:'#999',fillOpacity:1}).bindTooltip(`Arceaux : ${k.p.nb_arceau??'?'} (${k.p.type_arceau||'?'})<br>Abri : ${k.p.abri_velo||'?'}`).addTo(G.pk));$('pk').innerHTML=txt;
+ const g=GF.map(x=>({...x,m:D[x.n]+x.sm})).filter(x=>isFinite(x.m)).sort((x,y)=>x.m-y.m).slice(0,S.gm);
+ g.forEach(x=>L.marker([x.c[1],x.c[0]],{icon:L.divIcon({className:'',iconSize:[18,18],html:'<div style="width:14px;height:14px;margin:2px;background:#38bdf8;border:2px solid #0b4fb3;transform:rotate(45deg)"></div>'})}).bindTooltip(`${x.p.nom_arret||''}<br>${x.p.commune||''}`).addTo(G.gf));
+ $('gf').innerHTML=g.length?g.map(x=>`<b>${x.p.nom_arret||'Station'}</b> (${x.p.commune||''})<br>${Math.round(x.m)} m à pied, environ ${wm(x.m)} min`).join('<hr>'):'Aucune station trouvée.'}
+
+/* ---- interface ---- */
+function setPt(k,c,label){S[k]=c;$(k==='o'?'i1':'i2').value=label;G.pt.eachLayer(l=>l.k===k&&G.pt.removeLayer(l));
+ const mk=L.circleMarker([c[1],c[0]],{radius:9,color:'#fff',weight:3,fillColor:k==='o'?'#1e9e45':'#e02424',fillOpacity:1}).bindTooltip(k==='o'?'Départ':'Arrivée');mk.k=k;mk.addTo(G.pt);go()}
+map.on('click',e=>{const c=[e.latlng.lng,e.latlng.lat];if(!S.o)setPt('o',c,'Point sur la carte');else if(!S.d)setPt('d',c,'Point sur la carte')});
+function ac(inp,ul,k){let t;inp.addEventListener('input',()=>{clearTimeout(t);const q=inp.value.trim();if(q.length<3){ul.innerHTML='';return}
+ t=setTimeout(()=>fetch('https://api-adresse.data.gouv.fr/search/?limit=6&lat=48.58&lon=7.75&q='+encodeURIComponent(q)).then(r=>r.json()).then(j=>{ul.innerHTML='';j.features.forEach(f=>{const li=document.createElement('li');li.textContent=f.properties.label;li.onclick=()=>{ul.innerHTML='';setPt(k,f.geometry.coordinates,f.properties.label);map.panTo([f.geometry.coordinates[1],f.geometry.coordinates[0]])};ul.appendChild(li)})}),250)})}
+ac($('i1'),$('l1'),'o');ac($('i2'),$('l2'),'d');
+document.addEventListener('click',e=>{if(!e.target.closest('.f'))['l1','l2'].forEach(i=>$(i).innerHTML='')});
+function grp(id,key){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$(id).children].forEach(x=>x.classList.remove('on'));b.classList.add('on');S[key]=key==='gm'?+b.dataset.m:b.dataset.m;near()}}
+grp('pb','pm');grp('gb','gm');
+[['b1','acc'],['b2','pk'],['b3','gf']].forEach(([b,g])=>$(b).onclick=()=>{const on=$(b).classList.toggle('on');on?G[g].addTo(map):map.removeLayer(G[g])});
+$('rst').onclick=()=>{Object.values(G).forEach(g=>g.clearLayers());S.o=S.d=null;['i1','i2'].forEach(i=>$(i).value='');['p1','p2','p3'].forEach(i=>$(i).textContent='–');
+ $('acc').textContent='Choisissez un départ et une arrivée.';$('pk').textContent='–';$('gf').textContent='–';map.setView([48.5734,7.7521],12)};
+$('t1').onclick=()=>{$('carte').style.display='grid';$('aide').style.display='none';$('t1').classList.add('on');$('t2').classList.remove('on');map.invalidateSize()};
+$('t2').onclick=()=>{$('carte').style.display='none';$('aide').style.display='block';$('t2').classList.add('on');$('t1').classList.remove('on')};
+</script></body></html>
